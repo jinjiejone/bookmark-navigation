@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # 书签导航应用
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bookmark-navigation-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:./db/custom.db
+      - NEXT_TELEMETRY_DISABLED=1
+    volumes:
+      - ./db:/app/db
+    networks:
+      - bookmark-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 可选：添加数据库服务（如果使用外部数据库）
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: bookmark-navigation-db
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: bookmark_navigation
+  #     POSTGRES_USER: bookmark_user
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - bookmark-network
+  #   ports:
+  #     - "5432:5432"
+
+  # 可选：添加Redis缓存服务
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: bookmark-navigation-redis
+  #   restart: unless-stopped
+  #   command: redis-server --appendonly yes
+  #   volumes:
+  #     - redis_data:/data
+  #   networks:
+  #     - bookmark-network
+  #   ports:
+  #     - "6379:6379"
+
+  # 可选：添加Nginx反向代理
+  # nginx:
+  #   image: nginx:alpine
+  #   container_name: bookmark-navigation-nginx
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./ssl:/etc/nginx/ssl:ro
+  #   depends_on:
+  #     - app
+  #   networks:
+  #     - bookmark-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  bookmark-network:
+    driver: bridge

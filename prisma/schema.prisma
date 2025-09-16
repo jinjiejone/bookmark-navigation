@@ -1,0 +1,138 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  icon        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  navigations Navigation[]
+}
+
+model Navigation {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  icon        String
+  description String?
+  categoryId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  level     String   // 'info', 'warning', 'error', 'success'
+  message   String
+  metadata  String?  // JSON string for additional data
+  createdAt DateTime @default(now())
+}
+
+model Backup {
+  id         String   @id @default(cuid())
+  fileName   String
+  filePath   String
+  fileSize   Int      // in bytes
+  type       String   // 'full', 'categories', 'navigations'
+  description String?
+  restoredAt DateTime?
+  restoredBy String?
+  createdAt  DateTime @default(now())
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 用户会话模型
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  // 关联关系
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 刷新令牌模型
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  // 关联关系
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 审计日志模型
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String   // 'create', 'update', 'delete', 'login', 'logout'
+  entityType  String   // 'user', 'category', 'navigation', 'system'
+  entityId    String?
+  oldValues   String?  // JSON string
+  newValues   String?  // JSON string
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+  
+  // 关联关系
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// API密钥模型
+model ApiKey {
+  id          String   @id @default(cuid())
+  name        String
+  key         String   @unique
+  permissions String   // JSON string of permissions
+  expiresAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  email         String   @unique
+  name          String?
+  role          String   @default("user") // 'admin', 'user', 'editor'
+  status        String   @default("active") // 'active', 'inactive', 'banned'
+  password      String?
+  avatar        String?
+  lastLoginAt   DateTime?
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // 关联关系
+  sessions      Session[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+}
